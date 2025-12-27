@@ -20,7 +20,7 @@ const Navbar: React.FC = () => {
                     <span className="gradient-text">Leave Management</span>
                 </Link>
 
-                {user && (
+                {user ? (
                     <div className="navbar-menu">
                         <div className="navbar-links">
                             {isEmployee && (
@@ -40,12 +40,6 @@ const Navbar: React.FC = () => {
                                     </Link>
                                     <Link to="/admin/employees" className="nav-link">
                                         Employees
-                                    </Link>
-                                    <Link to="/admin/leaves" className="nav-link">
-                                        All Leaves
-                                    </Link>
-                                    <Link to="/admin/availability" className="nav-link">
-                                        Availability
                                     </Link>
                                 </>
                             )}
@@ -72,6 +66,12 @@ const Navbar: React.FC = () => {
                                 Logout
                             </button>
                         </div>
+                    </div>
+                ) : (
+                    <div className="navbar-menu">
+                        <Link to="/login?admin=true" className="nav-link">
+                            Workspace
+                        </Link>
                     </div>
                 )}
             </div>

@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import MyLeaves from './pages/MyLeaves';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminEmployees from './pages/AdminEmployees';
 import './index.css';
 
 // Protected Route Component
@@ -64,42 +65,7 @@ const HomePage: React.FC = () => {
     return <Navigate to="/login" replace />;
 };
 
-// Placeholder components for additional admin routes
-const AdminEmployees: React.FC = () => (
-    <div className="container" style={{ padding: '2rem 0' }}>
-        <h1 className="page-title gradient-text">Employees</h1>
-        <p className="page-subtitle">Manage employee information</p>
-        <div className="card" style={{ marginTop: '2rem', padding: '3rem', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-secondary)' }}>
-                Employee management interface coming soon...
-            </p>
-        </div>
-    </div>
-);
 
-const AdminLeaves: React.FC = () => (
-    <div className="container" style={{ padding: '2rem 0' }}>
-        <h1 className="page-title gradient-text">All Leaves</h1>
-        <p className="page-subtitle">View and manage all employee leaves</p>
-        <div className="card" style={{ marginTop: '2rem', padding: '3rem', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-secondary)' }}>
-                Leave management interface coming soon...
-            </p>
-        </div>
-    </div>
-);
-
-const AdminAvailability: React.FC = () => (
-    <div className="container" style={{ padding: '2rem 0' }}>
-        <h1 className="page-title gradient-text">Employee Availability</h1>
-        <p className="page-subtitle">Track employee availability by month</p>
-        <div className="card" style={{ marginTop: '2rem', padding: '3rem', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-secondary)' }}>
-                Availability tracking interface coming soon...
-            </p>
-        </div>
-    </div>
-);
 
 function App() {
     return (
@@ -153,22 +119,7 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
-                        <Route
-                            path="/admin/leaves"
-                            element={
-                                <ProtectedRoute adminOnly>
-                                    <AdminLeaves />
-                                </ProtectedRoute>
-                            }
-                        />
-                        <Route
-                            path="/admin/availability"
-                            element={
-                                <ProtectedRoute adminOnly>
-                                    <AdminAvailability />
-                                </ProtectedRoute>
-                            }
-                        />
+
 
                         {/* Default Route */}
                         <Route path="/" element={<HomePage />} />

@@ -13,6 +13,10 @@ const MyLeaves: React.FC = () => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
+    // Edit state
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingLeaveId, setEditingLeaveId] = useState<number | null>(null);
+
     // Form state
     const [formData, setFormData] = useState<CreateLeaveData>({
         leave_type: 'casual',
@@ -29,7 +33,10 @@ const MyLeaves: React.FC = () => {
         try {
             setLoading(true);
             const response = await api.get('/leaves');
-            setLeaves(response.data.leaves);
+            const sortedLeaves = response.data.leaves.sort((a: Leave, b: Leave) =>
+                new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+            );
+            setLeaves(sortedLeaves);
         } catch (error: any) {
             setError('Failed to fetch leaves');
         } finally {
@@ -44,24 +51,78 @@ const MyLeaves: React.FC = () => {
         });
     };
 
+    const resetForm = () => {
+        setFormData({
+            leave_type: 'casual',
+            start_date: '',
+            end_date: '',
+            reason: '',
+        });
+        setIsEditing(false);
+        setEditingLeaveId(null);
+        setShowAddModal(false);
+    };
+
+    const handleEditClick = (leave: Leave) => {
+        setFormData({
+            leave_type: leave.leave_type,
+            start_date: leave.start_date.split('T')[0], // Extract YYYY-MM-DD
+            end_date: leave.end_date.split('T')[0],     // Extract YYYY-MM-DD
+            reason: leave.reason || '',
+        });
+        setIsEditing(true);
+        setEditingLeaveId(leave.leave_id);
+        setShowAddModal(true);
+        setSelectedLeave(null); // Close details panel
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         setSuccess('');
 
+        // Check for overlaps
+        const start = new Date(formData.start_date);
+        const end = new Date(formData.end_date);
+
+        // Reset time to midnight for accurate date comparison
+        start.setHours(0, 0, 0, 0);
+        end.setHours(0, 0, 0, 0);
+
+        const hasOverlap = leaves.some(leave => {
+            // Skip the current leave if we are editing
+            if (isEditing && leave.leave_id === editingLeaveId) {
+                return false;
+            }
+
+            const leaveStart = new Date(leave.start_date);
+            const leaveEnd = new Date(leave.end_date);
+
+            leaveStart.setHours(0, 0, 0, 0);
+            leaveEnd.setHours(0, 0, 0, 0);
+
+            // Check if ranges overlap
+            return (start <= leaveEnd && end >= leaveStart);
+        });
+
+        if (hasOverlap) {
+            setError('A leave already exists for these dates!');
+            return;
+        }
+
         try {
-            await api.post('/leaves', formData);
-            setSuccess('Leave added successfully!');
-            setShowAddModal(false);
-            setFormData({
-                leave_type: 'casual',
-                start_date: '',
-                end_date: '',
-                reason: '',
-            });
+            if (isEditing && editingLeaveId) {
+                await api.put(`/leaves/${editingLeaveId}`, formData);
+                setSuccess('Leave updated successfully!');
+            } else {
+                await api.post('/leaves', formData);
+                setSuccess('Leave added successfully!');
+            }
+
+            resetForm();
             fetchLeaves();
         } catch (error: any) {
-            setError(error.response?.data?.error || 'Failed to add leave');
+            setError(error.response?.data?.error || `Failed to ${isEditing ? 'update' : 'add'} leave`);
         }
     };
 
@@ -108,6 +169,12 @@ const MyLeaves: React.FC = () => {
         return dates;
     };
 
+    const isFutureLeave = (startDate: string) => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return new Date(startDate) > today;
+    };
+
     if (loading) {
         return (
             <div className="loading-container">
@@ -124,7 +191,10 @@ const MyLeaves: React.FC = () => {
                         <h1 className="page-title gradient-text">My Leaves</h1>
                         <p className="page-subtitle">Manage your leave requests and view your leave history</p>
                     </div>
-                    <button onClick={() => setShowAddModal(true)} className="btn btn-primary">
+                    <button onClick={() => {
+                        resetForm();
+                        setShowAddModal(true);
+                    }} className="btn btn-primary">
                         ➕ Add New Leave
                     </button>
                 </div>
@@ -154,7 +224,10 @@ const MyLeaves: React.FC = () => {
                                 <p className="empty-description">
                                     Start planning your time off by adding your first leave
                                 </p>
-                                <button onClick={() => setShowAddModal(true)} className="btn btn-primary">
+                                <button onClick={() => {
+                                    resetForm();
+                                    setShowAddModal(true);
+                                }} className="btn btn-primary">
                                     Add Your First Leave
                                 </button>
                             </div>
@@ -272,6 +345,15 @@ const MyLeaves: React.FC = () => {
                                 </div>
 
                                 <div className="panel-actions">
+                                    {isFutureLeave(selectedLeave.start_date) && (
+                                        <button
+                                            onClick={() => handleEditClick(selectedLeave)}
+                                            className="btn btn-secondary"
+                                            style={{ marginRight: '10px' }}
+                                        >
+                                            ✏️ Edit Leave
+                                        </button>
+                                    )}
                                     <button
                                         onClick={() => handleDelete(selectedLeave.leave_id)}
                                         className="btn btn-danger"
@@ -284,12 +366,14 @@ const MyLeaves: React.FC = () => {
                     )}
                 </div>
 
-                {/* Add Leave Modal */}
+                {/* Add/Edit Leave Modal */}
                 {showAddModal && (
                     <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
                         <div className="modal-content card" onClick={(e) => e.stopPropagation()}>
                             <div className="modal-header">
-                                <h2 className="modal-title gradient-text">Add New Leave</h2>
+                                <h2 className="modal-title gradient-text">
+                                    {isEditing ? 'Edit Leave' : 'Add New Leave'}
+                                </h2>
                                 <button onClick={() => setShowAddModal(false)} className="btn-close">
                                     ✕
                                 </button>
@@ -371,7 +455,7 @@ const MyLeaves: React.FC = () => {
                                         Cancel
                                     </button>
                                     <button type="submit" className="btn btn-primary">
-                                        ✅ Add Leave
+                                        {isEditing ? '✅ Update Leave' : '✅ Add Leave'}
                                     </button>
                                 </div>
                             </form>

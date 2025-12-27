@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
@@ -14,6 +14,14 @@ const Login: React.FC = () => {
 
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    useEffect(() => {
+        const searchParams = new URLSearchParams(location.search);
+        if (searchParams.get('admin') === 'true') {
+            setIsAdminLogin(true);
+        }
+    }, [location]);
 
     const handleGoogleSuccess = async (credentialResponse: any) => {
         try {
@@ -76,21 +84,6 @@ const Login: React.FC = () => {
                         </p>
                     </div>
 
-                    <div className="login-tabs">
-                        <button
-                            className={`tab-button ${!isAdminLogin ? 'active' : ''}`}
-                            onClick={() => setIsAdminLogin(false)}
-                        >
-                            Employee Login
-                        </button>
-                        <button
-                            className={`tab-button ${isAdminLogin ? 'active' : ''}`}
-                            onClick={() => setIsAdminLogin(true)}
-                        >
-                            Admin Login
-                        </button>
-                    </div>
-
                     {error && (
                         <div className="alert alert-error">
                             {error}
@@ -119,6 +112,15 @@ const Login: React.FC = () => {
 
                             <div className="login-divider">
                                 <span>Secure authentication via Google</span>
+                            </div>
+
+                            <div className="text-center mt-4">
+                                <button
+                                    className="text-link"
+                                    onClick={() => setIsAdminLogin(true)}
+                                >
+                                    Login as Administrator
+                                </button>
                             </div>
                         </div>
                     ) : (
@@ -167,6 +169,16 @@ const Login: React.FC = () => {
                                 >
                                     {loading ? 'Signing in...' : 'Sign In as Admin'}
                                 </button>
+
+                                <div className="text-center mt-4">
+                                    <button
+                                        type="button"
+                                        className="text-link"
+                                        onClick={() => setIsAdminLogin(false)}
+                                    >
+                                        Back to Employee Login
+                                    </button>
+                                </div>
                             </form>
                         </div>
                     )}

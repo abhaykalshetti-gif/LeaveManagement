@@ -23,7 +23,9 @@ const EmployeeDashboard: React.FC = () => {
     const fetchLeaves = async () => {
         try {
             const response = await api.get('/leaves');
-            const leavesData = response.data.leaves;
+            const leavesData = response.data.leaves.sort((a: Leave, b: Leave) =>
+                new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+            );
             setLeaves(leavesData);
 
             // Calculate stats
